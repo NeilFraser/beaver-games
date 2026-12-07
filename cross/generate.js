@@ -1040,14 +1040,21 @@ function easyFilter(grid) {
 
 
 /**
- * Filter the output of generateMathGrid for 'Normal' difficulty.
- * Removes fewer integers than hardFilter, but more integers than easyFilter,
- * while ensuring the puzzle retains a single unique valid solution.
+ * Filter the output of generateMathGrid with a difficulty between easyFilter
+ * and hardFilter, while retaining a single unique valid solution.
  *
  * @param {!Array<!Array<number|string|null|undefined>>} grid  The math grid.
+ * @param {number} difficulty  Difficulty from 0 (easy) to 1 (hard).
  * @returns {!Array<number>}  Bag of removed integers.
  */
-function normalFilter(grid) {
+function filter(grid, difficulty = 0.5) {
+  if (difficulty <= 0) {
+    return easyFilter(grid);
+  }
+  if (difficulty >= 1) {
+    return hardFilter(grid);
+  }
+
   const originalGrid = grid.map(r => [...r]);
 
   // Run easyFilter and hardFilter on copies to determine baseline counts
@@ -1070,8 +1077,8 @@ function normalFilter(grid) {
     return hardBag;
   }
 
-  // Target count of integers to remove: strictly between E and H
-  const targetK = Math.min(H - 1, Math.max(E + 1, Math.round((E + H) / 2)));
+  // Interpolate the number of removed integers between the easy and hard results.
+  const targetK = Math.round(E + (H - E) * difficulty);
   const numToRestore = H - targetK;
 
   // Find all cells that are undefined in gHard
@@ -1136,6 +1143,17 @@ function normalFilter(grid) {
       const key = chosen.r + ',' + chosen.c;
       restoredSet.add(key);
       gHard[chosen.r][chosen.c] = originalGrid[chosen.r][chosen.c];
+      restoredCount++;
+    }
+  }
+
+  // Restore any remaining clues needed to reach the interpolated removal count.
+  for (const cell of undefinedCells) {
+    if (restoredCount >= numToRestore) break;
+    const key = cell.r + ',' + cell.c;
+    if (!restoredSet.has(key)) {
+      restoredSet.add(key);
+      gHard[cell.r][cell.c] = cell.val;
       restoredCount++;
     }
   }

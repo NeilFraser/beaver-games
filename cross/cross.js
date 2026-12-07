@@ -102,18 +102,12 @@ function startGame() {
 
   // Grid size scales with difficulty: 10 (Easy), 12 (Normal), 14 (Hard).
   const sizes = [10, 12, 14];
-  const size = sizes[difficultyLevel] || 10;
+  currentGrid = generateMathGrid(sizes[difficultyLevel] || 10);
 
-  currentGrid = generateMathGrid(size);
-
-  let bag;
-  if (difficultyLevel === 0) {
-    bag = easyFilter(currentGrid);
-  } else if (difficultyLevel === 1) {
-    bag = normalFilter(currentGrid);
-  } else {
-    bag = hardFilter(currentGrid);
-  }
+  // Filters get harder with difficulty: 0 (Easy), 0.25 (Normal), 0.5 (Hard).
+  // (1.0 is way too brutal and not fun.)
+  const filters = [0, 0.25, 0.5];
+  const bag = filter(currentGrid, filters[difficultyLevel]);
 
   // Build bagSlots (sorted bag already returned by filters).
   bagSlots = bag.map((value, i) => ({ value, originalIndex: i }));
